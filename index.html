@@ -1,0 +1,1796 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2B0A4E">
+<meta name="description" content="派对神器工具箱：幸运转盘、摇骰子、真心话大冒险、谁是卧底、抓阄抽奖、倒计时炸弹。聚会破冰利器，打开即用，结果一键分享。">
+<title>派对神器工具箱 🎉</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* ============ 设计令牌 ============ */
+:root{
+  --orange:#FF7A1A;
+  --pink:#FF2E7E;
+  --yellow:#FFD60A;
+  --cyan:#23D5FF;
+  --violet:#B44CFF;
+  --bg1:#2B0A4E;
+  --bg2:#4A0E63;
+  --ink:#2A1038;
+  --ink-soft:#5A2B6E;
+  --cream:#FDF3FF;
+  --glass:rgba(255,255,255,.12);
+  --glass-strong:rgba(255,255,255,.16);
+  --glass-line:rgba(255,255,255,.24);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --font-display:'ZCOOL KuaiLe','PingFang SC','Microsoft YaHei',sans-serif;
+  --font-num:'Baloo 2','ZCOOL KuaiLe',system-ui,sans-serif;
+  --font-body:system-ui,-apple-system,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:var(--font-body);
+  color:var(--cream);
+  background:linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 55%,#6B1370 100%) fixed;
+  min-height:100vh;min-height:100dvh;
+  overflow-x:hidden;
+  overscroll-behavior-y:none;
+}
+button{font-family:inherit;color:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{
+  outline:3px solid var(--cyan);outline-offset:2px;border-radius:8px;
+}
+::selection{background:var(--pink);color:#fff}
+
+/* ============ 背景漂浮 blob ============ */
+.blobs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5}
+.b1{width:48vmax;height:48vmax;background:radial-gradient(circle at 32% 30%,#FF8A2A,transparent 66%);top:-14vmax;left:-12vmax;animation:drift1 26s ease-in-out infinite alternate}
+.b2{width:52vmax;height:52vmax;background:radial-gradient(circle at 60% 40%,#FF2E7E,transparent 66%);top:14vh;right:-18vmax;animation:drift2 32s ease-in-out infinite alternate}
+.b3{width:44vmax;height:44vmax;background:radial-gradient(circle at 50% 50%,#FFD60A,transparent 66%);bottom:-16vmax;left:6vw;opacity:.4;animation:drift3 38s ease-in-out infinite alternate}
+.b4{width:30vmax;height:30vmax;background:radial-gradient(circle at 50% 50%,#23D5FF,transparent 66%);top:44vh;left:38vw;opacity:.28;animation:drift4 30s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate(7vmax,8vmax) scale(1.18)}}
+@keyframes drift2{to{transform:translate(-6vmax,6vmax) scale(1.12)}}
+@keyframes drift3{to{transform:translate(5vmax,-7vmax) scale(1.2)}}
+@keyframes drift4{to{transform:translate(-8vmax,-4vmax) scale(1.25)}}
+
+/* ============ 布局骨架 ============ */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 16px;
+  background:rgba(43,10,78,.55);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid rgba(255,255,255,.14);
+}
+.logo{
+  border:0;background:none;cursor:pointer;font-family:var(--font-display);
+  font-size:20px;letter-spacing:1px;color:var(--cream);
+  display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:12px;
+  text-shadow:0 2px 8px rgba(255,46,126,.45);
+}
+.logo:hover{transform:scale(1.04) rotate(-2deg)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.tagline{font-size:12px;color:rgba(255,255,255,.65);letter-spacing:2px}
+.icon-btn{
+  width:40px;height:40px;border-radius:50%;border:1px solid var(--glass-line);
+  background:var(--glass);cursor:pointer;font-size:18px;line-height:1;
+  transition:transform .18s var(--spring);
+}
+.icon-btn:active{transform:scale(.85)}
+#app{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:18px 16px 46px}
+
+/* ============ 视图切换 ============ */
+.view{display:none}
+.view.active{display:flex;flex-direction:column;gap:16px;animation:viewIn .5s var(--spring)}
+@keyframes viewIn{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+
+.tool-head{display:grid;grid-template-columns:86px 1fr 86px;align-items:center;gap:8px}
+.back-btn{
+  justify-self:start;border:1px solid var(--glass-line);background:var(--glass);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  color:var(--cream);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer;
+  transition:transform .18s var(--spring);
+}
+.back-btn:hover{background:var(--glass-strong)}
+.back-btn:active{transform:scale(.92)}
+.tool-title{
+  justify-self:center;font-family:var(--font-display);font-size:24px;letter-spacing:2px;
+  display:flex;align-items:center;gap:8px;white-space:nowrap;
+}
+.t-emoji{font-size:26px;display:inline-block;animation:bobble 2.6s ease-in-out infinite}
+@keyframes bobble{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-5px) rotate(6deg)}}
+
+/* ============ 玻璃卡片 ============ */
+.glass{
+  background:var(--glass);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--glass-line);
+  border-radius:24px;
+  box-shadow:0 8px 32px rgba(18,0,40,.35),inset 0 1px 0 rgba(255,255,255,.25);
+}
+.card{padding:20px;display:flex;flex-direction:column;gap:16px}
+.card-title{font-family:var(--font-display);font-size:17px;letter-spacing:1px}
+.field-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.field-label{font-size:14px;color:rgba(255,255,255,.82)}
+.hint{font-size:12.5px;color:rgba(255,255,255,.6);text-align:center;line-height:1.6}
+
+/* ============ 按钮 ============ */
+.btn{
+  appearance:none;border:0;cursor:pointer;
+  font-family:var(--font-display);font-size:18px;letter-spacing:1px;color:#fff;
+  padding:12px 26px;border-radius:999px;
+  background:linear-gradient(180deg,#FF9A3D,#FF6A1E);
+  box-shadow:0 5px 0 #B8450F,0 10px 24px rgba(0,0,0,.28);
+  transition:transform .16s var(--spring),box-shadow .16s var(--spring),filter .2s;
+}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:translateY(4px) scale(.97);box-shadow:0 1px 0 #B8450F}
+.btn:disabled{filter:grayscale(.55) brightness(.75);cursor:not-allowed;transform:none}
+.btn.pink{background:linear-gradient(180deg,#FF5CA8,#F0176E);box-shadow:0 5px 0 #A10D4D,0 10px 24px rgba(0,0,0,.28)}
+.btn.pink:active{box-shadow:0 1px 0 #A10D4D}
+.btn.yellow{background:linear-gradient(180deg,#FFE14D,#FFB800);color:var(--ink);box-shadow:0 5px 0 #B8860B,0 10px 24px rgba(0,0,0,.28)}
+.btn.yellow:active{box-shadow:0 1px 0 #B8860B}
+.btn.ghost{
+  background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid var(--glass-line);box-shadow:0 4px 0 rgba(0,0,0,.25);
+}
+.btn.wide{width:100%}
+.btn-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+/* ============ chips / stepper ============ */
+.chip-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.chip{
+  appearance:none;border:1px solid var(--glass-line);border-radius:999px;
+  background:rgba(255,255,255,.1);color:var(--cream);
+  padding:8px 15px;font-size:14px;cursor:pointer;
+  transition:all .18s var(--spring);
+}
+.chip:active{transform:scale(.9)}
+.chip.on{
+  background:linear-gradient(180deg,#FFE14D,#FFB800);color:var(--ink);
+  border-color:transparent;font-weight:700;box-shadow:0 3px 0 #B8860B;
+}
+.chip:disabled{opacity:.4;cursor:not-allowed}
+.stepper{display:flex;align-items:center;gap:8px}
+.step-btn{
+  width:38px;height:38px;border-radius:50%;border:1px solid var(--glass-line);
+  background:var(--glass);color:#fff;font-size:20px;cursor:pointer;line-height:1;
+  transition:transform .16s var(--spring);
+}
+.step-btn:active{transform:scale(.82)}
+.step-val{min-width:48px;text-align:center;font-family:var(--font-num);font-weight:700;font-size:22px}
+
+textarea,input[type=text]{
+  width:100%;border:1px solid var(--glass-line);border-radius:16px;
+  background:rgba(20,0,45,.35);color:var(--cream);
+  padding:12px 14px;font-size:15px;font-family:var(--font-body);line-height:1.6;
+  resize:vertical;
+}
+textarea::placeholder,input::placeholder{color:rgba(255,255,255,.38)}
+.preset-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+
+/* ============ 首页 ============ */
+.hero{text-align:center;padding:26px 0 8px}
+.hero-emojis{font-size:22px;letter-spacing:10px;margin-bottom:10px}
+.hero-emojis span{display:inline-block;animation:bounce 1.8s ease-in-out infinite}
+.hero-emojis span:nth-child(2){animation-delay:.15s}
+.hero-emojis span:nth-child(3){animation-delay:.3s}
+.hero-emojis span:nth-child(4){animation-delay:.45s}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.hero-title{
+  font-family:var(--font-display);font-size:clamp(34px,9vw,48px);letter-spacing:3px;line-height:1.2;
+  background:linear-gradient(92deg,#FFD60A 8%,#FF8A2A 40%,#FF2E7E 72%,#FF5CA8);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 14px rgba(255,46,126,.35));
+}
+.hero-sub{margin-top:10px;font-size:14px;color:rgba(255,255,255,.72);letter-spacing:2px}
+.tool-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.tool-card{
+  appearance:none;border:1px solid var(--glass-line);border-radius:24px;cursor:pointer;
+  background:var(--glass);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:0 8px 32px rgba(18,0,40,.35),inset 0 1px 0 rgba(255,255,255,.25);
+  padding:20px 14px;display:flex;flex-direction:column;align-items:center;gap:8px;
+  transition:transform .25s var(--spring),box-shadow .25s var(--spring);
+}
+.tool-card:hover{transform:translateY(-5px) rotate(-1deg) scale(1.03);box-shadow:0 16px 40px rgba(18,0,40,.45),inset 0 1px 0 rgba(255,255,255,.3)}
+.tool-card:active{transform:translateY(0) scale(.94)}
+.tool-ico{
+  width:58px;height:58px;border-radius:20px;font-size:30px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:inset 0 -4px 8px rgba(0,0,0,.18),0 4px 12px rgba(0,0,0,.25);
+}
+.tool-card:nth-child(1) .tool-ico{background:linear-gradient(135deg,#FF9A3D,#FF5F1F)}
+.tool-card:nth-child(2) .tool-ico{background:linear-gradient(135deg,#FF5CA8,#F0176E)}
+.tool-card:nth-child(3) .tool-ico{background:linear-gradient(135deg,#FFE14D,#FFB800)}
+.tool-card:nth-child(4) .tool-ico{background:linear-gradient(135deg,#3FD6FF,#0FA8E8)}
+.tool-card:nth-child(5) .tool-ico{background:linear-gradient(135deg,#C86BFF,#8E2BE0)}
+.tool-card:nth-child(6) .tool-ico{background:linear-gradient(135deg,#FF9A3D,#F0176E)}
+.tool-name{font-family:var(--font-display);font-size:19px;letter-spacing:2px}
+.tool-desc{font-size:12px;color:rgba(255,255,255,.66);text-align:center;line-height:1.5}
+.foot{text-align:center;font-size:12px;color:rgba(255,255,255,.5);padding:20px 0 4px;line-height:1.8}
+
+/* ============ 幸运转盘 ============ */
+.wheel-wrap{position:relative;display:flex;justify-content:center;padding:6px 0 2px}
+#wheelCanvas{display:block;touch-action:none;cursor:grab}
+#wheelCanvas:active{cursor:grabbing}
+.wheel-pointer{
+  position:absolute;top:2px;left:50%;transform:translateX(-50%);
+  font-size:24px;color:var(--yellow);z-index:5;pointer-events:none;line-height:1;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.55));
+}
+.wheel-pointer.tick{animation:pointerTick .12s linear}
+@keyframes pointerTick{50%{transform:translateX(-50%) translateY(4px) scale(1.15)}}
+.editor-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.result-modal{
+  position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+  background:rgba(18,0,40,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  padding:20px;
+}
+.result-modal.show{display:flex}
+.result-card{
+  width:100%;max-width:380px;padding:30px 24px;text-align:center;
+  display:flex;flex-direction:column;gap:14px;align-items:center;
+  animation:popIn .55s var(--spring);
+}
+@keyframes popIn{0%{opacity:0;transform:scale(.5) rotate(-6deg)}70%{transform:scale(1.06) rotate(2deg)}100%{opacity:1;transform:none}}
+.result-emoji{font-size:52px}
+.result-label{font-size:13px;color:rgba(255,255,255,.65);letter-spacing:3px}
+.result-value{
+  font-family:var(--font-display);font-size:34px;line-height:1.35;letter-spacing:2px;
+  color:var(--yellow);word-break:break-all;max-width:100%;
+  text-shadow:0 3px 0 rgba(0,0,0,.25);
+}
+.result-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+
+/* ============ 摇骰子 ============ */
+.dice-tray{
+  display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:center;
+  padding:22px 6px;perspective:900px;min-height:120px;
+}
+.dice-tray.rolling{animation:shake .45s ease-in-out}
+@keyframes shake{
+  0%,100%{transform:translateX(0)}20%{transform:translateX(-7px) rotate(-1.5deg)}
+  40%{transform:translateX(7px) rotate(1.5deg)}60%{transform:translateX(-5px)}
+  80%{transform:translateX(5px)}
+}
+.die{width:72px;height:72px;position:relative;transform-style:preserve-3d;flex:0 0 auto}
+.face{
+  position:absolute;inset:0;border-radius:17px;
+  background:linear-gradient(145deg,#FFFFFF,#E9DDF6);
+  border:2px solid rgba(90,43,110,.14);
+  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  place-items:center;
+  box-shadow:inset 0 0 14px rgba(90,43,110,.14);
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+}
+.face-1{transform:rotateX(90deg) translateZ(36px)}
+.face-6{transform:rotateX(-90deg) translateZ(36px)}
+.face-2{transform:translateZ(36px)}
+.face-5{transform:rotateY(180deg) translateZ(36px)}
+.face-3{transform:rotateY(90deg) translateZ(36px)}
+.face-4{transform:rotateY(-90deg) translateZ(36px)}
+.pip{
+  width:15px;height:15px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#7A3BA8,#3A0F52);
+  box-shadow:inset 0 -2px 3px rgba(0,0,0,.45);
+}
+.dice-total{
+  text-align:center;font-family:var(--font-num);font-weight:700;font-size:26px;
+  color:var(--yellow);min-height:38px;text-shadow:0 3px 0 rgba(0,0,0,.25);
+}
+
+/* ============ 真心话大冒险 ============ */
+.flip-card{perspective:1100px;margin:4px auto 0;width:100%;max-width:430px;height:240px;cursor:pointer}
+.flip-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s var(--spring)}
+.flip-inner.flipped{transform:rotateY(180deg)}
+.flip-face{
+  position:absolute;inset:0;border-radius:22px;padding:22px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+}
+.flip-front{
+  background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
+  border:2px dashed rgba(255,255,255,.4);
+}
+.flip-back{
+  background:linear-gradient(150deg,#FFF6D8,#FFE9F3);color:var(--ink);
+  border:2px solid #fff;transform:rotateY(180deg);
+  box-shadow:0 10px 30px rgba(0,0,0,.3);
+}
+.card-mark{font-size:54px;animation:bobble 2.6s ease-in-out infinite}
+.card-tag{font-size:13px;color:var(--ink-soft);font-weight:700;letter-spacing:2px}
+.card-text{font-size:19px;line-height:1.6;font-weight:700;font-family:var(--font-display);letter-spacing:1px;max-height:170px;overflow:auto}
+.history{display:flex;flex-direction:column;gap:6px}
+.hist-item{
+  font-size:13px;color:rgba(255,255,255,.75);background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px 12px;
+  line-height:1.5;display:flex;gap:8px;align-items:flex-start;
+  animation:popIn .45s var(--spring) backwards;
+}
+.hist-tag{flex:0 0 auto;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--pink);color:#fff}
+.hist-item:nth-child(even) .hist-tag{background:var(--orange)}
+.hist-empty{font-size:13px;color:rgba(255,255,255,.5);text-align:center;padding:4px 0 8px}
+
+/* ============ 谁是卧底 ============ */
+.uc-status{text-align:center;font-size:14px;color:rgba(255,255,255,.8);letter-spacing:1px}
+.uc-word{
+  text-align:center;font-family:var(--font-display);font-size:46px;letter-spacing:4px;
+  min-height:76px;display:flex;align-items:center;justify-content:center;line-height:1.3;
+  text-shadow:0 4px 0 rgba(0,0,0,.22);word-break:break-all;
+}
+.uc-word.masked{color:rgba(255,255,255,.3)}
+.uc-result-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.uc-side{
+  background:rgba(255,255,255,.08);border:1px solid var(--glass-line);
+  border-radius:18px;padding:16px 12px;text-align:center;display:flex;flex-direction:column;gap:8px;
+}
+.uc-side-label{font-size:12px;letter-spacing:2px;color:rgba(255,255,255,.7)}
+.uc-side-word{font-family:var(--font-display);font-size:30px;letter-spacing:2px;word-break:break-all}
+.uc-side-count{font-size:12px;color:rgba(255,255,255,.6)}
+details.custom-pair{font-size:14px;color:rgba(255,255,255,.8)}
+details.custom-pair summary{cursor:pointer;padding:6px 2px}
+.pair-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.pair-inputs input{min-width:0}
+
+/* ============ 抓阄抽奖 ============ */
+.lot-display{
+  text-align:center;font-family:var(--font-display);font-size:44px;letter-spacing:3px;
+  min-height:70px;display:flex;align-items:center;justify-content:center;line-height:1.3;
+  color:var(--yellow);word-break:break-all;text-shadow:0 4px 0 rgba(0,0,0,.25);
+}
+.lot-display.rolling{animation:flicker .13s steps(2,end) infinite;color:var(--cream);text-shadow:none}
+@keyframes flicker{50%{opacity:.35;transform:scale(1.05)}}
+.lot-list{display:flex;flex-direction:column;gap:12px}
+.lot-group{
+  background:rgba(255,255,255,.08);border:1px solid var(--glass-line);
+  border-radius:18px;padding:14px;
+  animation:popIn .5s var(--spring) backwards;
+}
+.lot-group h4{font-family:var(--font-display);font-size:15px;letter-spacing:2px;color:var(--yellow);margin-bottom:10px}
+.lot-names{display:flex;flex-wrap:wrap;gap:8px}
+.lot-pill{
+  background:var(--glass-strong);border:1px solid var(--glass-line);
+  border-radius:999px;padding:7px 14px;font-size:14px;
+  animation:popIn .5s var(--spring) backwards;
+}
+.lot-item-row{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);
+  border-radius:14px;animation:popIn .5s var(--spring) backwards;
+}
+.lot-rank{
+  flex:0 0 auto;width:30px;height:30px;border-radius:50%;
+  background:linear-gradient(135deg,#FF9A3D,#FF5F1F);display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-num);font-weight:700;font-size:15px;color:#fff;
+}
+.lot-rank.free{background:linear-gradient(135deg,#C86BFF,#8E2BE0);width:auto;padding:0 10px;font-family:var(--font-display);font-size:12px;letter-spacing:1px}
+
+/* ============ 倒计时炸弹 ============ */
+.bomb-stage{min-height:225px;display:flex;align-items:center;justify-content:center;padding:10px 0}
+.bomb{
+  width:172px;height:172px;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,#FFC46B,#FF7A1A 46%,#5A1600 95%);
+  border:3px solid rgba(255,255,255,.4);
+  box-shadow:0 14px 44px rgba(255,122,26,.45),inset 0 -12px 26px rgba(0,0,0,.38),inset 0 10px 20px rgba(255,255,255,.35);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  transition:transform .2s var(--spring);
+}
+.bomb-time{
+  font-family:var(--font-num);font-weight:800;font-size:62px;line-height:1;color:#fff;
+  text-shadow:0 3px 0 rgba(90,22,0,.55);
+}
+.bomb-unit{font-size:13px;color:rgba(255,255,255,.9);letter-spacing:2px;margin-top:4px}
+.bomb.urgent{animation:bombPulse .42s ease-in-out infinite;box-shadow:0 0 70px rgba(255,46,126,.9),inset 0 -12px 26px rgba(0,0,0,.38),inset 0 10px 20px rgba(255,255,255,.35)}
+@keyframes bombPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.bomb-boom{text-align:center;padding:26px 0;display:flex;flex-direction:column;gap:16px;align-items:center}
+.boom-emoji{font-size:84px;animation:popIn .6s var(--spring)}
+.boom-text{font-family:var(--font-display);font-size:24px;letter-spacing:3px;color:var(--yellow)}
+body.shake{animation:bodyShake .55s linear}
+@keyframes bodyShake{
+  0%,100%{transform:translate(0,0)}
+  10%{transform:translate(-8px,5px) rotate(-.6deg)}
+  30%{transform:translate(7px,-6px) rotate(.5deg)}
+  50%{transform:translate(-6px,-5px)}
+  70%{transform:translate(6px,4px)}
+  90%{transform:translate(-4px,3px)}
+}
+
+/* ============ toast / 彩带 ============ */
+.toast{
+  position:fixed;left:50%;bottom:30px;z-index:70;pointer-events:none;
+  transform:translate(-50%,18px);opacity:0;
+  background:rgba(18,0,40,.88);color:#fff;border:1px solid rgba(255,255,255,.22);
+  padding:12px 20px;border-radius:999px;font-size:14px;max-width:86vw;text-align:center;
+  transition:all .32s var(--spring);
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+#confettiLayer{position:fixed;inset:0;pointer-events:none;z-index:80}
+
+/* ============ 响应式 & 无障碍偏好 ============ */
+@media (min-width:560px){
+  .tool-grid{grid-template-columns:repeat(3,1fr)}
+  .die{width:84px;height:84px}
+  .face-1{transform:rotateX(90deg) translateZ(42px)}
+  .face-6{transform:rotateX(-90deg) translateZ(42px)}
+  .face-2{transform:translateZ(42px)}
+  .face-5{transform:rotateY(180deg) translateZ(42px)}
+  .face-3{transform:rotateY(90deg) translateZ(42px)}
+  .face-4{transform:rotateY(-90deg) translateZ(42px)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  .hero-emojis span,.t-emoji,.card-mark{animation:none !important}
+}
+</style>
+</head>
+<body>
+<div class="blobs" aria-hidden="true">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div class="blob b4"></div>
+</div>
+
+<header class="topbar">
+  <button class="logo" id="btnHome" aria-label="回到首页">🎉 派对神器</button>
+  <div class="topbar-right">
+    <span class="tagline">聚会破冰利器</span>
+    <button class="icon-btn" id="btnMute" aria-label="关闭声音" aria-pressed="false">🔊</button>
+  </div>
+</header>
+
+<main id="app">
+
+  <!-- ================= 首页 ================= -->
+  <section id="view-home" class="view active" aria-label="工具箱首页">
+    <div class="hero">
+      <div class="hero-emojis" aria-hidden="true"><span>🎲</span><span>🎡</span><span>🎉</span><span>💣</span></div>
+      <h1 class="hero-title">今晚玩点大的</h1>
+      <p class="hero-sub">六个工具 · 一个页面 · 随时开局</p>
+    </div>
+    <div class="tool-grid">
+      <button class="tool-card" data-tool="wheel">
+        <span class="tool-ico">🎡</span>
+        <span class="tool-name">幸运转盘</span>
+        <span class="tool-desc">拖拽甩动，命运自己转</span>
+      </button>
+      <button class="tool-card" data-tool="dice">
+        <span class="tool-ico">🎲</span>
+        <span class="tool-name">摇骰子</span>
+        <span class="tool-desc">3D 骰子，比大小定输赢</span>
+      </button>
+      <button class="tool-card" data-tool="truth">
+        <span class="tool-ico">💬</span>
+        <span class="tool-name">真心话大冒险</span>
+        <span class="tool-desc">抽一张，全场起哄</span>
+      </button>
+      <button class="tool-card" data-tool="undercover">
+        <span class="tool-ico">🕵️</span>
+        <span class="tool-name">谁是卧底</span>
+        <span class="tool-desc">词库生成，传手机发牌</span>
+      </button>
+      <button class="tool-card" data-tool="lottery">
+        <span class="tool-ico">🎁</span>
+        <span class="tool-name">抓阄抽奖</span>
+        <span class="tool-desc">抽奖 / 分组 / 配对一次搞定</span>
+      </button>
+      <button class="tool-card" data-tool="bomb">
+        <span class="tool-ico">💣</span>
+        <span class="tool-name">倒计时炸弹</span>
+        <span class="tool-desc">传炸弹，看谁手忙脚乱</span>
+      </button>
+    </div>
+    <footer class="foot">打开即用 · 结果可一键分享到聊天软件<br>建议用手机打开，横竖屏都好玩</footer>
+  </section>
+
+  <!-- ================= 幸运转盘 ================= -->
+  <section id="view-wheel" class="view" aria-label="幸运转盘">
+    <div class="tool-head">
+      <button class="back-btn" data-back>‹ 返回</button>
+      <h2 class="tool-title"><span class="t-emoji">🎡</span>幸运转盘</h2>
+      <span></span>
+    </div>
+    <div class="card glass">
+      <div class="wheel-wrap" id="wheelWrap">
+        <canvas id="wheelCanvas" aria-label="幸运转盘，按住拖拽或点自动旋转"></canvas>
+        <div class="wheel-pointer" id="wheelPointer" aria-hidden="true">▼</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="wheelSpin">自动旋转</button>
+        <button class="btn pink" id="wheelEdit">编辑选项</button>
+      </div>
+      <p class="hint" id="wheelHint">按住转盘甩出去，或点「自动旋转」</p>
+    </div>
+    <div class="card glass" id="wheelEditor" style="display:none">
+      <h3 class="card-title">✏️ 选项（每行一个，或用逗号分隔）</h3>
+      <textarea id="wheelInput" rows="5" placeholder="真心话&#10;大冒险&#10;喝一口&#10;唱首歌"></textarea>
+      <div class="preset-row">
+        <button class="chip" data-preset="default">默认惩罚</button>
+        <button class="chip" data-preset="drink">酒桌版</button>
+        <button class="chip" data-preset="food">今晚吃什么</button>
+      </div>
+      <div class="editor-actions">
+        <button class="btn" id="wheelApply">应用选项</button>
+        <button class="btn ghost" id="wheelCancel">取消</button>
+      </div>
+    </div>
+    <div class="result-modal" id="wheelResult" role="dialog" aria-modal="true" aria-labelledby="wheelResultText">
+      <div class="result-card glass">
+        <div class="result-emoji">🎯</div>
+        <div class="result-label">指针指向</div>
+        <div class="result-value" id="wheelResultText"></div>
+        <div class="result-actions">
+          <button class="btn pink" id="wheelAgain">再转一次</button>
+          <button class="btn yellow" id="wheelShareBtn">分享结果</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 摇骰子 ================= -->
+  <section id="view-dice" class="view" aria-label="摇骰子">
+    <div class="tool-head">
+      <button class="back-btn" data-back>‹ 返回</button>
+      <h2 class="tool-title"><span class="t-emoji">🎲</span>摇骰子</h2>
+      <span></span>
+    </div>
+    <div class="card glass">
+      <div class="field-row">
+        <span class="field-label">骰子数量</span>
+        <div class="stepper">
+          <button class="step-btn" id="diceMinus" aria-label="减少骰子">−</button>
+          <span class="step-val" id="diceCount">2</span>
+          <button class="step-btn" id="dicePlus" aria-label="增加骰子">＋</button>
+        </div>
+      </div>
+      <div class="dice-tray" id="diceTray" aria-live="polite"></div>
+      <div class="dice-total" id="diceTotal" aria-live="polite">—</div>
+      <div class="btn-row">
+        <button class="btn" id="diceRoll">开摇！</button>
+        <button class="btn ghost" id="diceShake">摇一摇</button>
+      </div>
+      <p class="hint">点「摇一摇」授权后，真机摇动也能投骰子</p>
+    </div>
+  </section>
+
+  <!-- ================= 真心话大冒险 ================= -->
+  <section id="view-truth" class="view" aria-label="真心话大冒险">
+    <div class="tool-head">
+      <button class="back-btn" data-back>‹ 返回</button>
+      <h2 class="tool-title"><span class="t-emoji">💬</span>真心话大冒险</h2>
+      <span></span>
+    </div>
+    <div class="card glass">
+      <div class="chip-row" id="truthMode">
+        <button class="chip on" data-mode="truth">真心话 💬</button>
+        <button class="chip" data-mode="dare">大冒险 🔥</button>
+      </div>
+      <div class="chip-row" id="truthLevel">
+        <button class="chip on" data-level="1">轻度</button>
+        <button class="chip" data-level="2">火辣</button>
+        <button class="chip" data-level="3">高能</button>
+      </div>
+      <div class="flip-card" id="flipCard" role="button" tabindex="0" aria-label="抽卡区，点抽一张抽题">
+        <div class="flip-inner" id="flipInner">
+          <div class="flip-face flip-front">
+            <div class="card-mark" aria-hidden="true">🎴</div>
+            <p>抽一张，命运交给手气</p>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="card-tag" id="cardTag">真心话 · 轻度</div>
+            <div class="card-text" id="cardText"></div>
+          </div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="truthDraw">抽一张</button>
+        <button class="btn pink" id="truthShare" style="display:none">分享题目</button>
+      </div>
+      <div class="history" id="truthHistory" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ================= 谁是卧底 ================= -->
+  <section id="view-undercover" class="view" aria-label="谁是卧底">
+    <div class="tool-head">
+      <button class="back-btn" data-back>‹ 返回</button>
+      <h2 class="tool-title"><span class="t-emoji">🕵️</span>谁是卧底</h2>
+      <span></span>
+    </div>
+    <div class="card glass" id="ucSetup">
+      <div class="field-row">
+        <span class="field-label">玩家人数</span>
+        <div class="stepper">
+          <button class="step-btn" id="ucMinus" aria-label="减少人数">−</button>
+          <span class="step-val" id="ucCount">6</span>
+          <button class="step-btn" id="ucPlus" aria-label="增加人数">＋</button>
+        </div>
+      </div>
+      <div class="field-row">
+        <span class="field-label">卧底人数</span>
+        <div class="chip-row" id="ucSpies">
+          <button class="chip on" data-spies="1">1 人</button>
+          <button class="chip" data-spies="2">2 人</button>
+        </div>
+      </div>
+      <details class="custom-pair">
+        <summary>✍️ 自定义词对（可选）</summary>
+        <div class="pair-inputs">
+          <input type="text" id="ucWordA" placeholder="平民词，如：包子">
+          <input type="text" id="ucWordB" placeholder="卧底词，如：饺子">
+        </div>
+      </details>
+      <button class="btn wide" id="ucGenerate">生成词对并发牌 🃏</button>
+      <p class="hint">支持 4–12 人；6 人及以上可设 2 个卧底</p>
+    </div>
+    <div class="card glass" id="ucPlayCard" style="display:none">
+      <div class="uc-status" id="ucStatus">请第 1 位查看</div>
+      <div class="uc-word masked" id="ucWord">· · ·</div>
+      <div class="btn-row">
+        <button class="btn" id="ucReveal">查看我的词</button>
+        <button class="btn pink" id="ucNext" style="display:none">我看好了 · 下一位</button>
+        <button class="btn pink" id="ucFinish" style="display:none">全部看完 · 揭晓身份</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn ghost" id="ucRestart">重新发牌</button>
+      </div>
+    </div>
+    <div class="card glass" id="ucResultCard" style="display:none">
+      <h3 class="card-title" style="text-align:center">🕵️ 身份揭晓</h3>
+      <div class="uc-result-grid">
+        <div class="uc-side">
+          <div class="uc-side-label">平民词</div>
+          <div class="uc-side-word" id="ucResultA"></div>
+          <div class="uc-side-count" id="ucCountA"></div>
+        </div>
+        <div class="uc-side">
+          <div class="uc-side-label">卧底词</div>
+          <div class="uc-side-word" id="ucResultB"></div>
+          <div class="uc-side-count" id="ucCountB"></div>
+        </div>
+      </div>
+      <p class="hint">拿到少数词的人就是卧底，别露馅！</p>
+      <div class="btn-row">
+        <button class="btn pink" id="ucShareBtn">分享战报</button>
+        <button class="btn ghost" id="ucRestart2">再来一局</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 抓阄抽奖 ================= -->
+  <section id="view-lottery" class="view" aria-label="抓阄抽奖">
+    <div class="tool-head">
+      <button class="back-btn" data-back>‹ 返回</button>
+      <h2 class="tool-title"><span class="t-emoji">🎁</span>抓阄抽奖</h2>
+      <span></span>
+    </div>
+    <div class="card glass" id="lotSetup">
+      <h3 class="card-title">📝 名单（每行一个名字）</h3>
+      <textarea id="lotNames" rows="5" placeholder="小明&#10;小红&#10;小刚&#10;阿珍"></textarea>
+      <div class="chip-row" id="lotMode">
+        <button class="chip on" data-mode="one">抽一个</button>
+        <button class="chip" data-mode="order">排顺序</button>
+        <button class="chip" data-mode="groups">分 N 组</button>
+        <button class="chip" data-mode="pairs">两两配对</button>
+      </div>
+      <div class="field-row" id="lotGroupsRow" style="display:none">
+        <span class="field-label">分成几组</span>
+        <div class="stepper">
+          <button class="step-btn" id="lotGroupMinus" aria-label="减少组数">−</button>
+          <span class="step-val" id="lotGroupCount">2</span>
+          <button class="step-btn" id="lotGroupPlus" aria-label="增加组数">＋</button>
+        </div>
+      </div>
+      <button class="btn wide" id="lotGo">开始！🎲</button>
+    </div>
+    <div class="card glass" id="lotResultCard" style="display:none">
+      <div class="lot-display" id="lotDisplay" aria-live="polite"></div>
+      <div class="lot-list" id="lotList"></div>
+      <div class="btn-row">
+        <button class="btn pink" id="lotShare" style="display:none">分享结果</button>
+        <button class="btn ghost" id="lotAgain">再玩一次</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 倒计时炸弹 ================= -->
+  <section id="view-bomb" class="view" aria-label="倒计时炸弹">
+    <div class="tool-head">
+      <button class="back-btn" data-back>‹ 返回</button>
+      <h2 class="tool-title"><span class="t-emoji">💣</span>倒计时炸弹</h2>
+      <span></span>
+    </div>
+    <div class="card glass">
+      <div class="bomb-stage">
+        <div class="bomb" id="bombBody">
+          <div class="bomb-time" id="bombTime">60</div>
+          <div class="bomb-unit">秒 · 💣</div>
+        </div>
+      </div>
+      <div id="bombSetup">
+        <div class="chip-row" id="bombDur">
+          <button class="chip" data-dur="30">30 秒</button>
+          <button class="chip on" data-dur="60">60 秒</button>
+          <button class="chip" data-dur="90">90 秒</button>
+          <button class="chip" data-dur="custom">自定义</button>
+        </div>
+        <div class="field-row" id="bombCustomRow" style="display:none;margin-top:12px">
+          <span class="field-label">秒数（10–180）</span>
+          <div class="stepper">
+            <button class="step-btn" id="bombMinus" aria-label="减少秒数">−</button>
+            <span class="step-val" id="bombCustomVal">120</span>
+            <button class="step-btn" id="bombPlus" aria-label="增加秒数">＋</button>
+          </div>
+        </div>
+        <div style="margin-top:16px">
+          <button class="btn wide" id="bombStart">点燃引线！🔥</button>
+        </div>
+      </div>
+      <div id="bombPlaying" style="display:none">
+        <button class="btn pink wide" id="bombPass">点一下 · 传给下一位</button>
+        <p class="hint" style="margin-top:10px">每次传递随机 +1~5 秒，最后 10 秒心跳加速</p>
+      </div>
+      <div class="bomb-boom" id="bombBoom" style="display:none">
+        <div class="boom-emoji" aria-hidden="true">💥</div>
+        <p class="boom-text">炸到谁，谁表演！</p>
+        <button class="btn" id="bombAgain">再来一局</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<canvas id="confettiLayer" aria-hidden="true"></canvas>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* ================= 通用工具 ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const randInt = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function shuffle(arr){ const a = arr.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function normAngle(a){ a = a % (Math.PI * 2); if(a < 0) a += Math.PI * 2; return a; }
+const reducedMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= 音频引擎（WebAudio 合成，无音频文件） ================= */
+const AudioFx = (() => {
+  let ctx = null;
+  let muted = false;
+  try{ muted = localStorage.getItem('pt-muted') === '1'; }catch(e){}
+  function ac(){
+    if(!ctx){
+      try{ ctx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ return null; }
+    }
+    if(ctx && ctx.state === 'suspended'){ ctx.resume().catch(()=>{}); }
+    return ctx;
+  }
+  function blip(freq, dur, type, vol, when, slideTo){
+    if(muted) return;
+    const c = ac(); if(!c) return;
+    try{
+      const t = c.currentTime + (when || 0);
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'square';
+      o.frequency.setValueAtTime(freq, t);
+      if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t + dur);
+      g.gain.setValueAtTime(vol || 0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t); o.stop(t + dur + 0.03);
+    }catch(e){}
+  }
+  function noise(dur, vol, when, lowpass){
+    if(muted) return;
+    const c = ac(); if(!c) return;
+    try{
+      const t = c.currentTime + (when || 0);
+      const len = Math.max(1, Math.floor(c.sampleRate * dur));
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const data = buf.getChannelData(0);
+      for(let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      const src = c.createBufferSource(); src.buffer = buf;
+      const g = c.createGain();
+      g.gain.setValueAtTime(vol || 0.3, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      let node = src;
+      if(lowpass){
+        const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lowpass;
+        src.connect(f); node = f;
+      }
+      node.connect(g); g.connect(c.destination);
+      src.start(t);
+    }catch(e){}
+  }
+  return {
+    get muted(){ return muted; },
+    toggle(){ muted = !muted; try{ localStorage.setItem('pt-muted', muted ? '1' : '0'); }catch(e){} return muted; },
+    unlock(){ ac(); },
+    pop(){ blip(240, .08, 'triangle', .18); blip(540, .09, 'sine', .12, .02); },
+    tick(){ blip(1500, .045, 'square', .07); },
+    whoosh(){ noise(.22, .10, 0, 2600); },
+    rattle(){ for(let i = 0; i < 7; i++) noise(.035, .09, i * .055, 4200); },
+    boom(){ noise(.9, .5, 0, 900); blip(95, .7, 'sawtooth', .28, .02, 40); },
+    fanfare(){ [523, 659, 784, 1047].forEach((f, i) => blip(f, .16, 'square', .12, i * .09)); blip(1319, .3, 'square', .12, .38); }
+  };
+})();
+
+/* ================= 彩带 ================= */
+const Confetti = (() => {
+  const canvas = $('#confettiLayer');
+  const ctx = canvas.getContext('2d');
+  let parts = [], rafId = null;
+  const COLORS = ['#FF7A1A', '#FF2E7E', '#FFD60A', '#23D5FF', '#FFFFFF'];
+  function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resize); resize();
+  function burst(){
+    if(reducedMotion()) return;
+    for(let i = 0; i < 110; i++){
+      parts.push({
+        x: window.innerWidth / 2, y: window.innerHeight * .35,
+        vx: (Math.random() - .5) * 13, vy: -Math.random() * 11 - 4,
+        g: .32, size: randInt(6, 12),
+        color: COLORS[i % COLORS.length],
+        rot: Math.random() * Math.PI * 2, vr: (Math.random() - .5) * .4,
+        shape: Math.random() < .3 ? 'circle' : 'rect',
+        life: 0, max: 90 + Math.random() * 50
+      });
+    }
+    if(rafId === null) rafId = requestAnimationFrame(step);
+  }
+  function step(){
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    parts = parts.filter(p => p.life < p.max);
+    for(const p of parts){
+      p.life++; p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= .985; p.rot += p.vr;
+      ctx.save();
+      ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.globalAlpha = Math.max(0, 1 - p.life / p.max);
+      ctx.fillStyle = p.color;
+      if(p.shape === 'circle'){ ctx.beginPath(); ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2); ctx.fill(); }
+      else ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * .66);
+      ctx.restore();
+    }
+    if(parts.length){ rafId = requestAnimationFrame(step); }
+    else{ rafId = null; ctx.clearRect(0, 0, canvas.width, canvas.height); }
+  }
+  return { burst };
+})();
+
+/* ================= 分享（Web Share API + 剪贴板降级） ================= */
+async function shareResult(text){
+  if(navigator.share){
+    try{ await navigator.share({ text }); return; }
+    catch(err){ if(err && err.name === 'AbortError') return; }
+  }
+  try{ await navigator.clipboard.writeText(text); toast('已复制结果，去粘贴分享吧 📋'); }
+  catch(err){ toast(text); }
+}
+
+/* ================= Toast ================= */
+let toastTimer = null;
+function toast(msg){
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ================= 视图路由 ================= */
+const modules = {};
+let currentView = 'home';
+function showView(id){
+  if(modules[currentView] && modules[currentView].leave) modules[currentView].leave();
+  const prev = $('#view-' + currentView);
+  if(prev && document.activeElement && prev.contains(document.activeElement)){
+    document.activeElement.blur();
+  }
+  $$('.view').forEach(v => v.classList.remove('active'));
+  const el = $('#view-' + id);
+  if(el){
+    el.classList.add('active');
+    el.setAttribute('tabindex', '-1');
+    try{ el.focus({ preventScroll: true }); }catch(e){ el.focus(); }
+  }
+  currentView = id;
+  window.scrollTo({ top: 0 });
+  if(modules[id] && modules[id].enter) modules[id].enter();
+}
+
+/* ================= 幸运转盘 ================= */
+const Wheel = (() => {
+  const canvas = $('#wheelCanvas');
+  const wrap = $('#wheelWrap');
+  const pointerEl = $('#wheelPointer');
+  const hintEl = $('#wheelHint');
+  const resultModal = $('#wheelResult');
+  const resultText = $('#wheelResultText');
+
+  let opts = ['真心话', '大冒险', '喝一口', '唱首歌', '再来一次', '免惩罚'];
+  let rotation = Math.random() * Math.PI * 2;
+  let velocity = 0, dragging = false, spinning = false;
+  let lastAngle = 0, lastTime = 0, lastSeg = -1, rafId = null, size = 0;
+  let winner = null;
+
+  const COLORS = ['#FF7A1A', '#FF2E7E', '#FFD60A', '#23D5FF', '#B44CFF', '#FF5CA8'];
+  const SQUASH = .44;
+  const RIM = 12;
+  const PRESETS = {
+    default: ['真心话', '大冒险', '喝一口', '唱首歌', '做10个深蹲', '再来一次', '免惩罚'],
+    drink: ['敬大家一杯', '自罚一杯', '指定一个人喝', '全体干杯', '免死金牌', '真心话', '大冒险'],
+    food: ['火锅', '烧烤', '奶茶', '披萨', '日料', '炸鸡', '随便']
+  };
+
+  function isBright(hex){
+    const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 155;
+  }
+
+  function resize(){
+    if(!wrap.clientWidth) return;
+    size = Math.min(wrap.clientWidth - 8, 430);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+    canvas.style.width = size + 'px';
+    canvas.style.height = size + 'px';
+    draw();
+  }
+
+  function draw(){
+    const ctx = canvas.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+    const cx = size / 2, cy = size / 2, R = size / 2 - 14;
+    const n = opts.length;
+    const seg = Math.PI * 2 / n;
+
+    // 侧边厚度（深色底座椭圆）
+    ctx.save();
+    ctx.translate(cx, cy + RIM * 1.15);
+    ctx.scale(1, SQUASH);
+    ctx.beginPath(); ctx.arc(0, 0, R + 1.5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(16,0,42,.88)';
+    ctx.fill();
+    ctx.restore();
+
+    // 扇面
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, SQUASH);
+    for(let i = 0; i < n; i++){
+      const a0 = rotation + i * seg, a1 = a0 + seg;
+      const color = COLORS[i % COLORS.length];
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, R, a0, a1);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.85)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // 扇面文字（沿切线方向）
+      const mid = a0 + seg / 2;
+      const tx = Math.cos(mid) * R * .62, ty = Math.sin(mid) * R * .62;
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.rotate(mid + Math.PI / 2);
+      ctx.fillStyle = isBright(color) ? '#2A1038' : '#fff';
+      const fs = n <= 6 ? 19 : n <= 10 ? 15 : n <= 14 ? 13 : 11;
+      ctx.font = fs + 'px "ZCOOL KuaiLe","PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const label = opts[i].length > 8 ? opts[i].slice(0, 8) + '…' : opts[i];
+      ctx.fillText(label, 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // 中心轮毂
+    ctx.save();
+    ctx.translate(cx, cy - RIM * .35);
+    ctx.scale(1, SQUASH * .95);
+    const hubR = R * .16;
+    const g = ctx.createRadialGradient(-hubR * .3, -hubR * .3, 2, 0, 0, hubR);
+    g.addColorStop(0, '#FFE9F3');
+    g.addColorStop(1, '#FF2E7E');
+    ctx.beginPath(); ctx.arc(0, 0, hubR, 0, Math.PI * 2);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.9)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function pointerAngle(e){
+    const r = canvas.getBoundingClientRect();
+    return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2);
+  }
+
+  function checkTick(){
+    const n = opts.length; if(n < 2) return;
+    const cur = Math.floor(normAngle(rotation) / (Math.PI * 2 / n));
+    if(cur !== lastSeg){
+      lastSeg = cur;
+      AudioFx.tick();
+      pointerEl.classList.remove('tick');
+      void pointerEl.offsetWidth;
+      pointerEl.classList.add('tick');
+    }
+  }
+
+  function easeOutBack(t){
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+
+  function settle(){
+    const n = opts.length;
+    const seg = Math.PI * 2 / n;
+    const i0 = Math.floor(normAngle(-Math.PI / 2 - rotation) / seg);
+    let delta = normAngle(-Math.PI / 2 - (i0 * seg + seg / 2) - rotation);
+    if(delta > Math.PI) delta -= Math.PI * 2;
+    const from = rotation, to = from + delta;
+    const t0 = performance.now(), dur = 420;
+    (function anim(now){
+      if(dragging || spinning){ return; }
+      const t = clamp((now - t0) / dur, 0, 1);
+      rotation = from + delta * easeOutBack(t);
+      draw();
+      if(t < 1){ rafId = requestAnimationFrame(anim); }
+      else{
+        rafId = null;
+        rotation = to;
+        draw();
+        finish(i0);
+      }
+    })(t0);
+  }
+
+  function finish(i){
+    winner = opts[i];
+    hintEl.textContent = '指针停在了「' + winner + '」';
+    resultText.textContent = winner;
+    resultModal.classList.add('show');
+    Confetti.burst();
+    AudioFx.fanfare();
+  }
+
+  function loop(){
+    if(dragging){
+      checkTick();
+      draw();
+      rafId = requestAnimationFrame(loop);
+    }else if(spinning){
+      const now = performance.now();
+      const dt = Math.min(.05, Math.max(.001, (now - lastTime) / 1000));
+      lastTime = now;
+      rotation += velocity * dt;
+      velocity *= Math.pow(.972, dt * 60);
+      checkTick();
+      draw();
+      if(Math.abs(velocity) < .09){
+        spinning = false;
+        rafId = null;
+        settle();
+      }else{
+        rafId = requestAnimationFrame(loop);
+      }
+    }
+  }
+
+  function ensureLoop(){
+    if(rafId === null) rafId = requestAnimationFrame(loop);
+  }
+
+  function autoSpin(){
+    if(opts.length < 2){ toast('先加两个以上选项再转 🎡'); return; }
+    AudioFx.whoosh();
+    velocity = (8 + Math.random() * 7) * (Math.random() < .5 ? -1 : 1);
+    spinning = true;
+    lastTime = performance.now();
+    hintEl.textContent = '转起来啦…';
+    ensureLoop();
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if(opts.length < 2){ toast('先加两个以上选项再转 🎡'); return; }
+    cancelAnimationFrame(rafId);
+    rafId = null;
+    canvas.setPointerCapture(e.pointerId);
+    dragging = true;
+    spinning = false;
+    velocity = 0;
+    lastAngle = pointerAngle(e);
+    lastTime = performance.now();
+    hintEl.textContent = '松开甩出去，命运交给摩擦力';
+    ensureLoop();
+  });
+  canvas.addEventListener('pointermove', e => {
+    if(!dragging) return;
+    const now = performance.now();
+    const a = pointerAngle(e);
+    let d = a - lastAngle;
+    while(d > Math.PI) d -= Math.PI * 2;
+    while(d < -Math.PI) d += Math.PI * 2;
+    rotation += d;
+    const dt = Math.max(.001, (now - lastTime) / 1000);
+    velocity = .8 * velocity + .2 * (d / dt);
+    lastAngle = a;
+    lastTime = now;
+  });
+  function endDrag(){
+    if(!dragging) return;
+    dragging = false;
+    if(Math.abs(velocity) > .7){
+      spinning = true;
+      lastTime = performance.now();
+      ensureLoop();
+    }else{
+      settle();
+    }
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  // 编辑选项
+  $('#wheelEdit').addEventListener('click', () => {
+    AudioFx.pop();
+    const editor = $('#wheelEditor');
+    const show = editor.style.display === 'none';
+    editor.style.display = show ? '' : 'none';
+    if(show) $('#wheelInput').value = opts.join('\n');
+  });
+  $('#wheelApply').addEventListener('click', () => {
+    const parsed = $('#wheelInput').value.split(/[\n,，、;；]+/).map(s => s.trim()).filter(Boolean);
+    if(parsed.length < 2){ toast('至少需要 2 个选项哦 ✏️'); return; }
+    opts = parsed;
+    rotation = 0; velocity = 0; spinning = false; lastSeg = -1;
+    winner = null;
+    $('#wheelEditor').style.display = 'none';
+    hintEl.textContent = '按住转盘甩出去，或点「自动旋转」';
+    AudioFx.pop();
+    toast('已更新 ' + parsed.length + ' 个选项 🎡');
+    draw();
+  });
+  $('#wheelCancel').addEventListener('click', () => {
+    AudioFx.pop();
+    $('#wheelEditor').style.display = 'none';
+  });
+  $$('#wheelEditor [data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      AudioFx.pop();
+      $('#wheelInput').value = (PRESETS[btn.dataset.preset] || []).join('\n');
+    });
+  });
+
+  // 结果弹窗
+  $('#wheelSpin').addEventListener('click', () => { AudioFx.pop(); autoSpin(); });
+  $('#wheelAgain').addEventListener('click', () => {
+    AudioFx.pop();
+    resultModal.classList.remove('show');
+    autoSpin();
+  });
+  $('#wheelShareBtn').addEventListener('click', () => {
+    if(winner) shareResult('🎡 幸运转盘抽中了「' + winner + '」！—— 来自「派对神器工具箱」');
+  });
+  resultModal.addEventListener('click', e => {
+    if(e.target === resultModal) resultModal.classList.remove('show');
+  });
+
+  return {
+    enter(){ resize(); },
+    resize
+  };
+})();
+
+window.addEventListener('resize', () => {
+  clearTimeout(window.__wheelResizeTimer);
+  window.__wheelResizeTimer = setTimeout(() => { if(currentView === 'wheel') Wheel.resize(); }, 150);
+});
+
+function escapeHTML(s){ return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+/* ================= 摇骰子 ================= */
+const Dice = (() => {
+  const tray = $('#diceTray');
+  const totalEl = $('#diceTotal');
+  let count = 2, busy = false, rolled = false;
+  let values = [];
+  const ROT = { 1: [0, 0], 2: [90, 0], 3: [90, -90], 4: [90, 90], 5: [-90, 0], 6: [180, 0] };
+  const PIPS = {
+    1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]],
+    4: [[-1, -1], [-1, 1], [1, -1], [1, 1]], 5: [[-1, -1], [-1, 1], [1, -1], [1, 1], [0, 0]],
+    6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]]
+  };
+  function pipsHTML(v){
+    const cells = Array(9).fill('');
+    PIPS[v].forEach(([r, c]) => { cells[(r + 1) * 3 + (c + 1)] = '<span class="pip"></span>'; });
+    return cells.join('');
+  }
+  function build(){
+    tray.innerHTML = '';
+    for(let d = 0; d < count; d++){
+      const die = document.createElement('div');
+      die.className = 'die';
+      let faces = '';
+      for(let v = 1; v <= 6; v++) faces += '<div class="face face-' + v + '">' + pipsHTML(v) + '</div>';
+      die.innerHTML = faces;
+      tray.appendChild(die);
+    }
+  }
+  function refresh(){
+    totalEl.textContent = rolled ? values.join(' + ') + ' = ' + values.reduce((a, b) => a + b, 0) : '—';
+  }
+  function roll(){
+    if(busy) return;
+    busy = true;
+    rolled = false;
+    totalEl.textContent = '—';
+    AudioFx.rattle();
+    values = Array.from({ length: count }, () => randInt(1, 6));
+    tray.classList.remove('rolling');
+    void tray.offsetWidth;
+    tray.classList.add('rolling');
+    tray.querySelectorAll('.die').forEach((die, i) => {
+      const [x, y] = ROT[values[i]];
+      const fx = x + 360 * randInt(1, 2), fy = y + 360 * randInt(1, 2);
+      die.style.transition = 'none';
+      die.style.transform = 'rotateX(' + randInt(0, 359) + 'deg) rotateY(' + randInt(0, 359) + 'deg)';
+      void die.offsetWidth;
+      die.style.transition = 'transform 1.25s cubic-bezier(.22,.9,.32,1.35)';
+      die.style.transform = 'rotateX(' + fx + 'deg) rotateY(' + fy + 'deg)';
+    });
+    setTimeout(() => {
+      busy = false;
+      rolled = true;
+      refresh();
+      AudioFx.pop();
+      if(values.every(v => v === values[0])){
+        Confetti.burst();
+        AudioFx.fanfare();
+        toast(values[0] === 6 ? '全是 6！豹子通杀 🎉' : '豹子！全场欢呼 🎉');
+      }
+    }, 1350);
+  }
+  function setCount(n){
+    count = clamp(n, 1, 6);
+    $('#diceCount').textContent = count;
+    rolled = false;
+    build();
+    refresh();
+  }
+  $('#diceMinus').addEventListener('click', () => { AudioFx.pop(); setCount(count - 1); });
+  $('#dicePlus').addEventListener('click', () => { AudioFx.pop(); setCount(count + 1); });
+  $('#diceRoll').addEventListener('click', () => { AudioFx.pop(); roll(); });
+
+  // 摇一摇（DeviceMotion，iOS 需权限）
+  let shakeOn = false;
+  const shakeHandler = e => {
+    const acc = e.accelerationIncludingGravity || e.acceleration;
+    if(!acc) return;
+    const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+    if(mag > 23) roll();
+  };
+  $('#diceShake').addEventListener('click', () => {
+    AudioFx.pop();
+    if(shakeOn){ toast('摇一摇已经开着了，试试真机摇动 📱'); return; }
+    if(typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function'){
+      DeviceMotionEvent.requestPermission()
+        .then(state => {
+          if(state === 'granted'){ shakeOn = true; window.addEventListener('devicemotion', shakeHandler); toast('摇一摇已开启，试试真机摇动 📱'); }
+          else toast('未授权，摇一摇用不了（不影响按钮摇）');
+        })
+        .catch(() => toast('当前环境不支持摇一摇，用按钮吧'));
+    }else{
+      shakeOn = true;
+      window.addEventListener('devicemotion', shakeHandler);
+      toast('摇一摇已开启，试试真机摇动 📱');
+    }
+  });
+
+  return { build, refresh, enter(){ refresh(); } };
+})();
+
+/* ================= 真心话大冒险 ================= */
+const Truth = (() => {
+  const DECKS = {
+    1: {
+      truth: [
+        '你最近一次撒谎是什么时候，说了什么？',
+        '手机里最舍不得删的一张照片是什么？',
+        '如果明天中了一百万，第一笔会怎么花？',
+        '你上学时做过最丢脸的一件事是什么？',
+        '现在最想屏蔽谁的朋友圈？',
+        '说一个你坚持最久的小习惯。',
+        '你最害怕的动物是什么？为什么？',
+        '有没有偷偷收藏过什么奇怪的东西？',
+        '你觉得自己哪一点最像自己的星座？',
+        '说一件你小时候深信不疑的"谎言"。',
+        '你最近单曲循环的歌是哪一首？',
+        '如果只能吃一种食物过一周，你选什么？'
+      ],
+      dare: [
+        '模仿一位在场朋友说话三句，让大家猜是谁。',
+        '用播音腔朗读手机里最后一条消息。',
+        '学一种动物叫，直到有人猜对为止。',
+        '摆一个你认为最帅/最美的姿势保持 10 秒。',
+        '闭眼单脚站立 15 秒，失败就再来一次。',
+        '用五音不全的方式唱完一首歌的高潮部分。',
+        '做 10 个深蹲，边做边大声报数。',
+        '把饮料当成红酒，来一段优雅的品鉴点评。',
+        '用方言说"我爱你"。',
+        '面无表情讲一个笑话，不许笑。',
+        '模仿一位明星的经典动作让大家猜。',
+        '给群聊发一条"今天我是全场最靓的仔"。'
+      ]
+    },
+    2: {
+      truth: [
+        '在场的人里，你最想和谁互换一天人生？',
+        '你上一次心动是什么时候，对谁？',
+        '说一个你从没告诉过任何人的小秘密。',
+        '你的初恋发生在几岁？对方现在在哪？',
+        '你手机里有没有不能给别人看的东西？',
+        '你做过最冲动的一次消费是什么？',
+        '在场的人里，你觉得谁最会"装"？',
+        '你有没有对朋友说过违心的夸奖？',
+        '你最想删除的一段记忆是什么？',
+        '说一件你后悔没有说出口的事。',
+        '你觉得自己最"渣"的一次行为是什么？',
+        '有没有人暗恋过你？你怎么知道的？'
+      ],
+      dare: [
+        '选一个人对视 30 秒，先笑的人认罚。',
+        '打电话给一位朋友，用撒娇的语气借 10 块钱。',
+        '把手机相册最近一张照片给大家看并解释。',
+        '现场表演"宿醉醒来发现自己在陌生地方"。',
+        '用夸张的深情语气对右手边的人表白 20 秒。',
+        '学一位在场朋友的走路姿势绕场一圈。',
+        '把下一杯饮料一口闷（无酒精也照做）。',
+        '闭眼让旁边的人往你嘴里喂一口食物。',
+        '对着手机前置镜头夸自己 30 秒，不许停顿。',
+        '用 rap 的方式介绍今天在场所有人。',
+        '挑一个人公主抱（或背）5 秒。',
+        '发一条朋友圈："今晚全场消费由我买单"，10 分钟后才能删。'
+      ]
+    },
+    3: {
+      truth: [
+        '在场的人里选一个接吻对象，你选谁？',
+        '你做过最大胆的一件事是什么？',
+        '说一个你隐藏的"人设崩塌"爱好。',
+        '你收到过最尴尬的礼物是什么？',
+        '你有没有偷偷刷过前任的动态？频率如何？',
+        '你最想尝试但一直不敢的事是什么？',
+        '说出你最近一次崩溃大哭的原因。',
+        '在场的人里，你最看不顺眼谁的一点小毛病？',
+        '你手机搜索记录里最羞耻的一条是什么？',
+        '如果世界末日只剩一天，你会怎么过？',
+        '你有没有把别人当做过"备胎"或"工具人"？',
+        '现场选一个人，说一个你憋了很久的真心话。'
+      ],
+      dare: [
+        '给通讯录最近联系人打视频，说"我想你了"。',
+        '现场表演"被表白的反应"，对象由大家指定。',
+        '把手机交给左手边的人保管 10 分钟，期间不许要回。',
+        '用最油腻的语气说三句土味情话。',
+        '和右边的人换一件外套/饰品穿到游戏结束。',
+        '学"社会摇"跳 15 秒。',
+        '闭眼让大家在你脸上画一笔（要可洗的）。',
+        '打开购物车，把金额念出来并解释每样东西。',
+        '给群聊发一条语音，唱"忐忑"的前奏部分。',
+        '做一个 3 秒内就破功的高冷表情。',
+        '说出三个你最近搜索过的尴尬关键词。',
+        '模仿"霸道总裁"对指定对象说："你成功引起了我的注意"。'
+      ]
+    }
+  };
+  let mode = 'truth', level = 1, current = null;
+  const history = [];
+  const cardText = $('#cardText'), cardTag = $('#cardTag'), inner = $('#flipInner'), shareBtn = $('#truthShare');
+  const LEVEL_NAME = { 1: '轻度', 2: '火辣', 3: '高能' };
+  function tag(){ return (mode === 'truth' ? '真心话' : '大冒险') + ' · ' + LEVEL_NAME[level]; }
+  function renderHistory(){
+    const h = $('#truthHistory');
+    if(!history.length){ h.innerHTML = '<div class="hist-empty">还没有抽过，来一张试试手气 🎴</div>'; return; }
+    h.innerHTML = history.map((item, i) =>
+      '<div class="hist-item" style="animation-delay:' + (i * 60) + 'ms"><span class="hist-tag">' + (item.mode === 'truth' ? '真心话' : '大冒险') + '</span><span>' + escapeHTML(item.text) + '</span></div>'
+    ).join('');
+  }
+  function draw(){
+    const deck = DECKS[level][mode];
+    let t;
+    do{ t = pick(deck); }while(deck.length > 1 && t === current);
+    current = t;
+    cardText.textContent = t;
+    cardTag.textContent = tag();
+    if(inner.classList.contains('flipped')){
+      inner.classList.remove('flipped');
+      void inner.offsetWidth;
+    }
+    inner.classList.add('flipped');
+    AudioFx.pop();
+    shareBtn.style.display = '';
+    history.unshift({ mode, level, text: t });
+    history.length = Math.min(history.length, 5);
+    renderHistory();
+  }
+  $$('#truthMode .chip').forEach(c => c.addEventListener('click', () => {
+    if(c.classList.contains('on')) return;
+    $$('#truthMode .chip').forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+    mode = c.dataset.mode;
+    AudioFx.pop();
+    if(current) cardTag.textContent = tag();
+  }));
+  $$('#truthLevel .chip').forEach(c => c.addEventListener('click', () => {
+    if(c.classList.contains('on')) return;
+    $$('#truthLevel .chip').forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+    level = parseInt(c.dataset.level, 10);
+    AudioFx.pop();
+    if(current) cardTag.textContent = tag();
+  }));
+  $('#truthDraw').addEventListener('click', () => { AudioFx.pop(); draw(); });
+  $('#flipCard').addEventListener('click', draw);
+  $('#flipCard').addEventListener('keydown', e => {
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); draw(); }
+  });
+  shareBtn.addEventListener('click', () => {
+    if(current) shareResult('💬 ' + tag() + '：「' + current + '」—— 来自「派对神器工具箱」');
+  });
+  return { renderHistory, enter(){ } };
+})();
+
+/* ================= 谁是卧底 ================= */
+const Undercover = (() => {
+  const PAIRS = [
+    ['包子', '饺子'], ['奶茶', '咖啡'], ['薯条', '炸鸡'], ['王者荣耀', '英雄联盟'],
+    ['火锅', '麻辣烫'], ['淘宝', '京东'], ['抖音', '快手'], ['微信', 'QQ'],
+    ['周杰伦', '林俊杰'], ['苹果', '香蕉'], ['自行车', '电动车'], ['游泳', '泡澡'],
+    ['男朋友', '女朋友'], ['口红', '唇膏'], ['猫', '狗'], ['刷牙', '洗脸'],
+    ['汉堡', '三明治'], ['电影院', 'KTV'], ['高铁', '飞机'], ['班主任', '教导主任'],
+    ['医生', '护士'], ['生日', '过年']
+  ];
+  let players = 6, spies = 1;
+  let pair = null, roles = [], idx = 0, lastPairIndex = -1;
+  const statusEl = $('#ucStatus'), wordEl = $('#ucWord');
+
+  function setPlayers(n){
+    players = clamp(n, 4, 12);
+    $('#ucCount').textContent = players;
+    if(spies === 2 && players < 6) spies = 1;
+    $$('#ucSpies .chip').forEach(c => {
+      const need = parseInt(c.dataset.spies, 10) === 2 ? 6 : 4;
+      const can = players >= need;
+      c.disabled = !can;
+      c.classList.toggle('on', parseInt(c.dataset.spies, 10) === spies);
+    });
+  }
+  function showPassState(){
+    wordEl.textContent = '· · ·';
+    wordEl.classList.add('masked');
+    statusEl.textContent = '请第 ' + (idx + 1) + ' / ' + players + ' 位查看';
+    $('#ucReveal').style.display = '';
+    $('#ucNext').style.display = 'none';
+    $('#ucFinish').style.display = 'none';
+  }
+  function generate(){
+    const a = $('#ucWordA').value.trim(), b = $('#ucWordB').value.trim();
+    if(a && b){
+      pair = [a, b];
+    }else{
+      let i;
+      do{ i = randInt(0, PAIRS.length - 1); }while(PAIRS.length > 1 && i === lastPairIndex);
+      lastPairIndex = i;
+      pair = shuffle(PAIRS[i]);
+    }
+    const spyIdx = new Set();
+    while(spyIdx.size < spies) spyIdx.add(randInt(0, players - 1));
+    roles = Array.from({ length: players }, (_, i) => spyIdx.has(i) ? 'spy' : 'civil');
+    idx = 0;
+    $('#ucSetup').style.display = 'none';
+    $('#ucPlayCard').style.display = '';
+    $('#ucResultCard').style.display = 'none';
+    showPassState();
+    AudioFx.pop();
+    toast('词对已生成，开始传手机 🃏');
+  }
+  function revealWord(){
+    wordEl.textContent = roles[idx] === 'spy' ? pair[1] : pair[0];
+    wordEl.classList.remove('masked');
+    AudioFx.pop();
+    if(idx === players - 1){
+      $('#ucReveal').style.display = 'none';
+      $('#ucNext').style.display = 'none';
+      $('#ucFinish').style.display = '';
+      statusEl.textContent = '最后一位看完啦，把手机传回主持人';
+    }else{
+      $('#ucReveal').style.display = 'none';
+      $('#ucNext').style.display = '';
+      $('#ucFinish').style.display = 'none';
+      statusEl.textContent = '悄悄记住，别被人看到 👀';
+    }
+  }
+  function next(){
+    idx++;
+    showPassState();
+    AudioFx.pop();
+  }
+  function finish(){
+    const spyCount = roles.filter(r => r === 'spy').length;
+    $('#ucResultA').textContent = pair[0];
+    $('#ucResultB').textContent = pair[1];
+    $('#ucCountA').textContent = (players - spyCount) + ' 人拿到';
+    $('#ucCountB').textContent = spyCount + ' 人拿到';
+    $('#ucPlayCard').style.display = 'none';
+    $('#ucResultCard').style.display = '';
+    AudioFx.fanfare();
+  }
+  function restart(){
+    $('#ucResultCard').style.display = 'none';
+    $('#ucPlayCard').style.display = 'none';
+    $('#ucSetup').style.display = '';
+    AudioFx.pop();
+  }
+  $('#ucMinus').addEventListener('click', () => { AudioFx.pop(); setPlayers(players - 1); });
+  $('#ucPlus').addEventListener('click', () => { AudioFx.pop(); setPlayers(players + 1); });
+  $$('#ucSpies .chip').forEach(c => c.addEventListener('click', () => {
+    if(c.disabled) return;
+    AudioFx.pop();
+    spies = parseInt(c.dataset.spies, 10);
+    $$('#ucSpies .chip').forEach(x => x.classList.toggle('on', x === c));
+  }));
+  $('#ucGenerate').addEventListener('click', generate);
+  $('#ucReveal').addEventListener('click', revealWord);
+  $('#ucNext').addEventListener('click', next);
+  $('#ucFinish').addEventListener('click', finish);
+  $('#ucRestart').addEventListener('click', restart);
+  $('#ucRestart2').addEventListener('click', restart);
+  $('#ucShareBtn').addEventListener('click', () => {
+    if(!pair) return;
+    const spyCount = roles.filter(r => r === 'spy').length;
+    shareResult('🕵️ 谁是卧底战报：平民词「' + pair[0] + '」×' + (players - spyCount) + '，卧底词「' + pair[1] + '」×' + spyCount + '，共' + players + '人—— 来自「派对神器工具箱」');
+  });
+  return { enter(){ } };
+})();
+
+/* ================= 抓阄抽奖 ================= */
+const Lottery = (() => {
+  let mode = 'one', groupCount = 2;
+  let names = [], lastResult = null, rollTimer = null;
+  function parseNames(){
+    names = $('#lotNames').value.split(/[\n,，、;；]+/).map(s => s.trim()).filter(Boolean);
+    return names;
+  }
+  function go(){
+    parseNames();
+    if(names.length < 1){ toast('先填上名单再开始 📝'); return; }
+    if(mode === 'pairs' && names.length < 2){ toast('配对至少要 2 个人，再拉个朋友 👯'); return; }
+    AudioFx.pop();
+    $('#lotSetup').style.display = 'none';
+    $('#lotResultCard').style.display = '';
+    $('#lotShare').style.display = 'none';
+    const display = $('#lotDisplay'), list = $('#lotList');
+    list.innerHTML = '';
+    if(mode === 'one'){
+      if(names.length === 1){ revealOne(names[0]); return; }
+      display.classList.add('rolling');
+      let ticks = 0;
+      rollTimer = setInterval(() => {
+        display.textContent = pick(names);
+        if(++ticks % 3 === 0) AudioFx.tick();
+      }, 60);
+      setTimeout(() => {
+        clearInterval(rollTimer);
+        rollTimer = null;
+        display.classList.remove('rolling');
+        revealOne(pick(names));
+      }, 1200);
+    }else if(mode === 'order'){
+      const ordered = shuffle(names);
+      lastResult = ordered;
+      display.textContent = '抽签顺序';
+      list.innerHTML = ordered.map((n, i) =>
+        '<div class="lot-item-row" style="animation-delay:' + (i * 70) + 'ms"><span class="lot-rank">' + (i + 1) + '</span><span>' + escapeHTML(n) + '</span></div>'
+      ).join('');
+      $('#lotShare').style.display = '';
+      AudioFx.fanfare();
+    }else if(mode === 'groups'){
+      const shuffled = shuffle(names);
+      const g = clamp(groupCount, 1, names.length);
+      const groups = Array.from({ length: g }, () => []);
+      shuffled.forEach((n, i) => groups[i % g].push(n));
+      lastResult = groups;
+      display.textContent = '分组结果';
+      list.innerHTML = groups.map((grp, i) =>
+        '<div class="lot-group" style="animation-delay:' + (i * 80) + 'ms"><h4>第 ' + (i + 1) + ' 组（' + grp.length + ' 人）</h4><div class="lot-names">' +
+        grp.map(n => '<span class="lot-pill">' + escapeHTML(n) + '</span>').join('') +
+        '</div></div>'
+      ).join('');
+      $('#lotShare').style.display = '';
+      AudioFx.fanfare();
+    }else if(mode === 'pairs'){
+      const shuffled = shuffle(names);
+      const pairs = [];
+      for(let i = 0; i + 1 < shuffled.length; i += 2) pairs.push([shuffled[i], shuffled[i + 1]]);
+      const free = shuffled.length % 2 ? shuffled[shuffled.length - 1] : null;
+      lastResult = { pairs, free };
+      display.textContent = '配对结果';
+      list.innerHTML = pairs.map((p, i) =>
+        '<div class="lot-group" style="animation-delay:' + (i * 80) + 'ms"><h4>CP ' + (i + 1) + '</h4><div class="lot-names">' +
+        p.map(n => '<span class="lot-pill">' + escapeHTML(n) + '</span>').join('<span style="opacity:.7">×</span>') +
+        '</div></div>'
+      ).join('') + (free ? '<div class="lot-item-row"><span class="lot-rank free">自由人</span><span>' + escapeHTML(free) + '</span></div>' : '');
+      $('#lotShare').style.display = '';
+      AudioFx.fanfare();
+    }
+  }
+  function revealOne(name){
+    lastResult = name;
+    $('#lotDisplay').textContent = name;
+    $('#lotShare').style.display = '';
+    Confetti.burst();
+    AudioFx.fanfare();
+  }
+  function share(){
+    if(lastResult === null) return;
+    let text;
+    if(mode === 'one') text = '🎁 抓阄抽中了「' + lastResult + '」！';
+    else if(mode === 'order') text = '🎁 抽签顺序：' + lastResult.map((n, i) => (i + 1) + '. ' + n).join('　');
+    else if(mode === 'groups') text = '🎁 分组结果：' + lastResult.map((g, i) => '第' + (i + 1) + '组[' + g.join('、') + ']').join('　');
+    else text = '🎁 配对结果：' + lastResult.pairs.map(p => p[0] + '×' + p[1]).join('、') + (lastResult.free ? '（自由人：' + lastResult.free + '）' : '');
+    shareResult(text + '—— 来自「派对神器工具箱」');
+  }
+  $$('#lotMode .chip').forEach(c => c.addEventListener('click', () => {
+    if(c.classList.contains('on')) return;
+    $$('#lotMode .chip').forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+    mode = c.dataset.mode;
+    $('#lotGroupsRow').style.display = mode === 'groups' ? '' : 'none';
+    AudioFx.pop();
+  }));
+  $('#lotGroupMinus').addEventListener('click', () => { AudioFx.pop(); groupCount = clamp(groupCount - 1, 2, 10); $('#lotGroupCount').textContent = groupCount; });
+  $('#lotGroupPlus').addEventListener('click', () => { AudioFx.pop(); groupCount = clamp(groupCount + 1, 2, 10); $('#lotGroupCount').textContent = groupCount; });
+  $('#lotGo').addEventListener('click', go);
+  $('#lotAgain').addEventListener('click', () => {
+    AudioFx.pop();
+    if(rollTimer){ clearInterval(rollTimer); rollTimer = null; }
+    $('#lotResultCard').style.display = 'none';
+    $('#lotSetup').style.display = '';
+  });
+  $('#lotShare').addEventListener('click', share);
+  return { enter(){ } };
+})();
+
+/* ================= 倒计时炸弹 ================= */
+const Bomb = (() => {
+  let duration = 60, custom = 120;
+  let state = 'idle'; // idle | playing | boom
+  let endTime = 0, timerId = null, lastWhole = -1;
+  const timeEl = $('#bombTime'), bombEl = $('#bombBody');
+  function start(){
+    AudioFx.pop();
+    AudioFx.whoosh();
+    state = 'playing';
+    $('#bombSetup').style.display = 'none';
+    $('#bombPlaying').style.display = '';
+    $('#bombBoom').style.display = 'none';
+    timeEl.textContent = duration;
+    endTime = performance.now() + duration * 1000;
+    lastWhole = -1;
+    stopTimer();
+    timerId = setInterval(tick, 100);
+  }
+  function tick(){
+    const remain = Math.max(0, endTime - performance.now());
+    const sec = Math.ceil(remain / 1000);
+    timeEl.textContent = sec;
+    const urgent = remain <= 10000;
+    bombEl.classList.toggle('urgent', urgent && state === 'playing');
+    if(urgent && sec !== lastWhole){ lastWhole = sec; AudioFx.tick(); }
+    if(remain <= 0) boom();
+  }
+  function boom(){
+    stopTimer();
+    state = 'boom';
+    AudioFx.boom();
+    bombEl.classList.remove('urgent');
+    $('#bombPlaying').style.display = 'none';
+    $('#bombBoom').style.display = '';
+    document.body.classList.add('shake');
+    setTimeout(() => document.body.classList.remove('shake'), 600);
+  }
+  function pass(){
+    if(state !== 'playing') return;
+    const add = randInt(1, 5);
+    endTime += add * 1000;
+    AudioFx.pop();
+    toast('+' + add + ' 秒 ⏱️ 快传给下一位！');
+  }
+  function stopTimer(){ if(timerId){ clearInterval(timerId); timerId = null; } }
+  function reset(){
+    stopTimer();
+    state = 'idle';
+    bombEl.classList.remove('urgent');
+    $('#bombSetup').style.display = '';
+    $('#bombPlaying').style.display = 'none';
+    $('#bombBoom').style.display = 'none';
+    timeEl.textContent = duration;
+  }
+  $$('#bombDur .chip').forEach(c => c.addEventListener('click', () => {
+    if(c.classList.contains('on')) return;
+    $$('#bombDur .chip').forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+    const d = c.dataset.dur;
+    $('#bombCustomRow').style.display = d === 'custom' ? '' : 'none';
+    duration = d === 'custom' ? custom : parseInt(d, 10);
+    if(state === 'idle') timeEl.textContent = duration;
+    AudioFx.pop();
+  }));
+  $('#bombMinus').addEventListener('click', () => { AudioFx.pop(); custom = clamp(custom - 5, 10, 180); $('#bombCustomVal').textContent = custom; duration = custom; if(state === 'idle') timeEl.textContent = custom; });
+  $('#bombPlus').addEventListener('click', () => { AudioFx.pop(); custom = clamp(custom + 5, 10, 180); $('#bombCustomVal').textContent = custom; duration = custom; if(state === 'idle') timeEl.textContent = custom; });
+  $('#bombStart').addEventListener('click', start);
+  $('#bombPass').addEventListener('click', pass);
+  $('#bombAgain').addEventListener('click', () => { AudioFx.pop(); reset(); });
+  return { enter(){ reset(); }, leave(){ reset(); } };
+})();
+
+/* ================= 模块注册 & 初始化 ================= */
+modules.wheel = { enter(){ Wheel.enter(); } };
+modules.dice = { enter(){ Dice.enter(); } };
+modules.truth = { enter(){ Truth.enter(); } };
+modules.undercover = { enter(){ Undercover.enter(); } };
+modules.lottery = { enter(){ Lottery.enter(); } };
+modules.bomb = { enter(){ Bomb.enter(); }, leave(){ Bomb.leave(); } };
+
+(function init(){
+  // 静音开关
+  const mb = $('#btnMute');
+  if(AudioFx.muted){
+    mb.textContent = '🔇';
+    mb.setAttribute('aria-pressed', 'true');
+    mb.setAttribute('aria-label', '打开声音');
+  }
+  mb.addEventListener('click', () => {
+    const m = AudioFx.toggle();
+    mb.textContent = m ? '🔇' : '🔊';
+    mb.setAttribute('aria-pressed', String(m));
+    mb.setAttribute('aria-label', m ? '打开声音' : '关闭声音');
+    if(!m) AudioFx.unlock();
+  });
+  // 返回与工具卡导航
+  document.addEventListener('click', e => {
+    const back = e.target.closest('[data-back]');
+    if(back){ AudioFx.pop(); showView('home'); return; }
+    const tool = e.target.closest('[data-tool]');
+    if(tool){ AudioFx.pop(); showView(tool.dataset.tool); }
+  });
+  $('#btnHome').addEventListener('click', () => { AudioFx.pop(); showView('home'); });
+  // 首次手势解锁音频（iOS 要求）
+  document.addEventListener('pointerdown', () => AudioFx.unlock(), { once: true });
+  document.addEventListener('keydown', () => AudioFx.unlock(), { once: true });
+  // Esc 关闭转盘结果弹窗
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape') $('#wheelResult').classList.remove('show');
+  });
+  // 初始渲染
+  Dice.build();
+  Dice.refresh();
+  Truth.renderHistory();
+})();
+</script>
+</body>
+</html>
